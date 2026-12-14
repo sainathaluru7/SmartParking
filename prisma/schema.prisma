@@ -1,0 +1,77 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String    @id @default(cuid())
+  name        String
+  email       String    @unique
+  phoneNumber String?
+  password    String
+  role        String    @default("USER") // USER or ADMIN
+  bookings    Booking[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Mall {
+  id           String        @id @default(cuid())
+  name         String
+  city         String
+  location_lat Float
+  location_lng Float
+  slots        ParkingSlot[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+}
+
+model ParkingSlot {
+  id           String    @id @default(cuid())
+  mallId       String
+  mall         Mall      @relation(fields: [mallId], references: [id])
+  slotNumber   String
+  type         String    // FREE, PAID, HYBRID
+  vehicleType  String    @default("CAR") // CAR, BIKE
+  status       String    @default("AVAILABLE") // AVAILABLE, OCCUPIED, RESERVED
+  pricePerHour Float     @default(0.0)
+  bookings     Booking[]
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model Booking {
+  id          String      @id @default(cuid())
+  userId      String
+  user        User        @relation(fields: [userId], references: [id])
+  slotId      String
+  slot        ParkingSlot @relation(fields: [slotId], references: [id])
+  startTime   DateTime
+  endTime     DateTime
+  totalAmount Float       @default(0.0)
+  status      String      @default("ACTIVE") // ACTIVE, CANCELLED, COMPLETED
+  payments    Payment[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model Payment {
+  id        String   @id @default(cuid())
+  bookingId String
+  booking   Booking  @relation(fields: [bookingId], references: [id])
+  amount    Float
+  method    String   // UPI, CARD
+  status    String   @default("PENDING") // SUCCESS, PENDING
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
